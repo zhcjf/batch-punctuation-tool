@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>批量标点工具</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0f1117;--card:#1a1d27;--border:#2a2d3a;--fg:#e4e6ef;
+  --muted:#8b8fa3;--accent:#6c8cff;--accent2:#4a6bdb;
+  --input-bg:#141620;--radius:10px;
+}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'SF Mono','Cascadia Code','Fira Code',Consolas,monospace;font-size:14px}
+.app{display:flex;flex-direction:column;height:100vh;padding:16px 20px;gap:14px}
+.header{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.header h1{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.header .badge{font-size:11px;background:var(--accent);color:#fff;padding:2px 8px;border-radius:20px;font-weight:600}
+.header .hint{margin-left:auto;font-size:12px;color:var(--muted)}
+.main{display:flex;gap:14px;flex:1;min-height:0}
+.panel{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.panel-left,.panel-right{flex:1;min-width:0}
+.panel-mid{width:270px;flex-shrink:0;overflow-y:auto}
+.panel-head{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);gap:8px;flex-shrink:0}
+.panel-head .title{font-size:13px;font-weight:600;color:var(--muted)}
+.panel-head .count{font-size:11px;color:var(--accent);background:rgba(108,140,255,.12);padding:2px 8px;border-radius:12px;font-weight:600}
+textarea{flex:1;background:var(--input-bg);border:none;color:var(--fg);padding:12px 14px;resize:none;font-family:inherit;font-size:13.5px;line-height:1.7;outline:none;tab-size:2}
+textarea::placeholder{color:var(--muted);opacity:.6}
+textarea::-webkit-scrollbar{width:6px}
+textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.mid-content{padding:14px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label{font-size:12px;color:var(--muted);font-weight:600}
+.field select,.field input[type=text]{background:var(--input-bg);border:1px solid var(--border);color:var(--fg);padding:8px 10px;border-radius:6px;font-family:inherit;font-size:13px;outline:none;width:100%}
+.field select:focus,.field input:focus{border-color:var(--accent)}
+.field select{cursor:pointer;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b8fa3'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.radio-group{display:flex;gap:6px;flex-wrap:wrap}
+.radio-group label{display:flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .15s;user-select:none}
+.radio-group input[type=radio]{accent-color:var(--accent);width:14px;height:14px}
+.radio-group label:has(input:checked){border-color:var(--accent);background:rgba(108,140,255,.08)}
+.radio-group label:has(input:checked) span{color:var(--accent);font-weight:600}
+.check-group{display:flex;flex-direction:column;gap:6px}
+.check-group label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.check-group input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px}
+.presets{display:flex;flex-direction:column;gap:6px}
+.preset-btn{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--fg);font-family:inherit;font-size:12px;cursor:pointer;transition:all .15s;text-align:left;width:100%}
+.preset-btn:hover{border-color:var(--accent);background:rgba(108,140,255,.06)}
+.preset-btn .icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:13px;border-radius:4px;flex-shrink:0}
+.preset-btn.sql .icon{background:rgba(108,140,255,.15);color:var(--accent)}
+.preset-btn.excel .icon{background:rgba(46,204,113,.15);color:#2ecc71}
+.preset-btn.csv .icon{background:rgba(241,196,15,.15);color:#f1c40f}
+.preset-btn .text{display:flex;flex-direction:column;gap:1px}
+.preset-btn .name{font-weight:600;font-size:12px}
+.preset-btn .desc{font-size:10px;color:var(--muted)}
+.convert-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border:none;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.convert-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.convert-btn:active{transform:translateY(0);filter:brightness(.95)}
+.out-actions{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.copy-btn{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--border);border-radius:5px;background:transparent;color:var(--muted);font-family:inherit;font-size:11px;cursor:pointer;transition:all .15s}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.copied{border-color:#2ecc71;color:#2ecc71}
+.status-bar{display:flex;align-items:center;gap:16px;padding:8px 0;font-size:11px;color:var(--muted);flex-shrink:0}
+.status-bar .perf{margin-left:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>批量标点工具</h1>
+    <span class="badge">v1.1</span>
+    <span class="hint">粘贴大量文本，一键加标点</span>
+  </div>
+  <div class="main">
+    <div class="panel panel-left">
+      <div class="panel-head">
+        <span class="title">输入</span>
+        <span class="count" id="inCount">0 项</span>
+      </div>
+      <textarea id="inputArea" placeholder="粘贴原始数据…&#10;&#10;支持格式：&#10;  每行一个&#10;  逗号分隔&#10;  空格分隔&#10;  混合格式均可" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel panel-mid">
+      <div class="panel-head"><span class="title">设置</span></div>
+      <div class="mid-content">
+        <div class="field">
+          <label>快速预设</label>
+          <div class="presets">
+            <button class="preset-btn sql" onclick="applyPreset('sql')">
+              <span class="icon">S</span>
+              <span class="text"><span class="name">SQL IN</span><span class="desc">逗号+空格，无包裹</span></span>
+            </button>
+            <button class="preset-btn sql" onclick="applyPreset('sql-str')">
+              <span class="icon">S'</span>
+              <span class="text"><span class="name">SQL 字符串</span><span class="desc">逗号+空格，单引号包裹</span></span>
+            </button>
+            <button class="preset-btn excel" onclick="applyPreset('excel')">
+              <span class="icon">E</span>
+              <span class="text"><span class="name">Excel 一列</span><span class="desc">换行分隔，粘回自动一列</span></span>
+            </button>
+            <button class="preset-btn csv" onclick="applyPreset('csv')">
+              <span class="icon">C</span>
+              <span class="text"><span class="name">CSV</span><span class="desc">逗号分隔，配对双引号</span></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>分隔符</label>
+          <select id="sepSelect" onchange="onSepChange()">
+            <option value=", ">逗号+空格 (, )</option>
+            <option value=",">逗号 (,)</option>
+            <option value="newline">换行</option>
+            <option value="tab">Tab</option>
+            <option value=";">分号 (;)</option>
+            <option value="\uFF1B">中文分号 (\uFF1B)</option>
+            <option value=" ">空格</option>
+            <option value="custom">自定义\u2026</option>
+          </select>
+          <input type="text" id="customSep" placeholder="输入自定义分隔符" style="display:none" maxlength="10">
+        </div>
+
+        <div class="field">
+          <label>包裹符</label>
+          <div class="radio-group" id="wrapGroup">
+            <label><input type="radio" name="wrap" value="none" checked><span>无</span></label>
+            <label><input type="radio" name="wrap" value="single-en"><span>' 英文单引号</span></label>
+            <label><input type="radio" name="wrap" value="double-en"><span>" 英文双引号</span></label>
+            <label><input type="radio" name="wrap" value="single-cn"><span>\u2018 中文单引号</span></label>
+            <label><input type="radio" name="wrap" value="double-cn"><span>\u201C 中文双引号</span></label>
+          </div>
+          <div class="check-group">
+            <label><input type="checkbox" id="pairedQuotes"> 配对引号（左右不同，如 \u201C\u2026\u201D）</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>每N项换行</label>
+          <select id="lineBreakN">
+            <option value="0">不换行</option>
+            <option value="1">每1项</option>
+            <option value="5" selected>每5项</option>
+            <option value="10">每10项</option>
+            <option value="20">每20项</option>
+            <option value="50">每50项</option>
+          </select>
+        </div>
+
+        <button class="convert-btn" onclick="convert()">
+          <span>转换</span><span>\u2192</span>
+        </button>
+
+        <div class="check-group">
+          <label><input type="checkbox" id="trimLastSep" checked> 末尾不加多余分隔符</label>
+          <label><input type="checkbox" id="trimWhitespace"> 去除每项首尾空白</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-right">
+      <div class="panel-head">
+        <span class="title">输出</span>
+        <span class="count" id="outCount">0 项</span>
+      </div>
+      <div class="out-actions">
+        <button class="copy-btn" onclick="copyOutput(this)">复制全部</button>
+        <button class="copy-btn" onclick="copyAsSQL(this)">复制为SQL片段</button>
+      </div>
+      <textarea id="outputArea" readonly placeholder="转换结果在这里\u2026" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span id="statusMsg">就绪</span>
+    <span class="perf" id="perfMsg"></span>
+  </div>
+</div>
+
+<script>
+var $ = function(id) { return document.getElementById(id); };
+
+// Wrap char map: [left, right]
+var WRAP_MAP = {
+  'none':      ['', ''],
+  'single-en':  ["'", "'"],
+  'double-en':  ['"', '"'],
+  'single-cn':  ['\u2018', '\u2019'],
+  'double-cn':  ['\u201C', '\u201D']
+};
+
+function parseInput(raw) {
+  var text = raw.trim();
+  if (!text) return [];
+  var items = [];
+  var lines = text.split(/[\r\n]+/);
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+    // split by commas/semicolons within line
+    if (/[,\uFF0C;;\uFF1B\t]/.test(line)) {
+      var parts = line.split(/[,\uFF0C;;\uFF1B\t]+/);
+      for (var j = 0; j < parts.length; j++) {
+        var v = parts[j].trim();
+        if (v) items.push(v);
+      }
+    } else {
+      items.push(line);
+    }
+  }
+  return items;
+}
+
+function getSep() {
+  var sel = $('sepSelect').value;
+  if (sel === 'custom') return $('customSep').value || ' ';
+  if (sel === 'newline') return '\n';
+  if (sel === 'tab') return '\t';
+  return sel;
+}
+
+function getWrap() {
+  var checked = document.querySelector('input[name="wrap"]:checked');
+  var key = checked ? checked.value : 'none';
+  var pair = WRAP_MAP[key] || ['', ''];
+  var usePaired = $('pairedQuotes').checked;
+  if (usePaired) return pair; // already [left, right]
+  // if not paired, use left char for both sides
+  return [pair[0], pair[0]];
+}
+
+function onSepChange() {
+  $('customSep').style.display = $('sepSelect').value === 'custom' ? '' : 'none';
+}
+
+function applyPreset(type) {
+  var presets = {
+    'sql':     { sep: ', ',  wrap: 'none',      lineBreakN: '5', paired: false, trimLast: true,  trimWs: false },
+    'sql-str': { sep: ', ',  wrap: 'single-en',  lineBreakN: '5', paired: false, trimLast: true,  trimWs: false },
+    'excel':   { sep: 'newline', wrap: 'none',   lineBreakN: '1', paired: false, trimLast: true,  trimWs: false },
+    'csv':     { sep: ',',   wrap: 'double-en',  lineBreakN: '0', paired: true,  trimLast: true,  trimWs: true  }
+  };
+  var p = presets[type];
+  if (!p) return;
+
+  // set separator
+  var sepVal = p.sep;
+  if (sepVal === 'newline' || sepVal === '\n') {
+    $('sepSelect').value = 'newline';
+  } else {
+    // try to match existing option
+    var found = false;
+    var opts = $('sepSelect').options;
+    for (var i = 0; i < opts.length; i++) {
+      if (opts[i].value === sepVal) { $('sepSelect').value = sepVal; found = true; break; }
+    }
+    if (!found) { $('sepSelect').value = 'custom'; $('customSep').value = sepVal; $('customSep').style.display = ''; }
+  }
+  if ($('sepSelect').value !== 'custom') $('customSep').style.display = 'none';
+
+  // set wrap
+  var radio = document.querySelector('input[name="wrap"][value="' + p.wrap + '"]');
+  if (radio) radio.checked = true;
+
+  $('lineBreakN').value = p.lineBreakN;
+  $('pairedQuotes').checked = p.paired;
+  $('trimLastSep').checked = p.trimLast;
+  $('trimWhitespace').checked = p.trimWs;
+
+  convert();
+}
+
+function convert() {
+  var t0 = performance.now();
+  var raw = $('inputArea').value;
+  var items = parseInput(raw);
+
+  if ($('trimWhitespace').checked) {
+    items = items.map(function(s) { return s.trim(); });
+  }
+
+  if (items.length === 0) {
+    $('outputArea').value = '';
+    $('inCount').textContent = '0 项';
+    $('outCount').textContent = '0 项';
+    $('statusMsg').textContent = '无数据';
+    $('perfMsg').textContent = '';
+    return;
+  }
+
+  var sep = getSep();
+  var wrap = getWrap();
+  var wl = wrap[0], wr = wrap[1];
+  var n = parseInt($('lineBreakN').value) || 0;
+
+  // build output using array join for performance
+  var parts = [];
+  var lineCount = 0;
+
+  for (var i = 0; i < items.length; i++) {
+    parts.push(wl + items[i] + wr);
+    if (i < items.length - 1) {
+      if (n > 0 && sep !== '\n') {
+        lineCount++;
+        if (lineCount >= n) {
+          parts.push(sep.trimEnd() + '\n');
+          lineCount = 0;
+        } else {
+          parts.push(sep);
+        }
+      } else {
+        parts.push(sep);
+      }
+    }
+  }
+
+  var result = parts.join('');
+
+  $('outputArea').value = result;
+  $('inCount').textContent = items.length + ' 项';
+  $('outCount').textContent = items.length + ' 项';
+
+  var t1 = performance.now();
+  $('statusMsg').textContent = '转换完成';
+  $('perfMsg').textContent = items.length + ' 项 \u00B7 ' + (t1 - t0).toFixed(1) + 'ms';
+}
+
+function copyOutput(btn) {
+  var text = $('outputArea').value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(function() { showCopied(btn); });
+}
+
+function copyAsSQL(btn) {
+  var text = $('outputArea').value;
+  if (!text) return;
+  var sql = 'IN (\n' + text + '\n)';
+  navigator.clipboard.writeText(sql).then(function() { showCopied(btn); });
+}
+
+function showCopied(btn) {
+  if (!btn) return;
+  btn.classList.add('copied');
+  var orig = btn.textContent;
+  btn.textContent = '\u2705 \u5DF2\u590D\u5236';
+  setTimeout(function() { btn.classList.remove('copied'); btn.textContent = orig; }, 1500);
+}
+
+// live count on input
+var debounceTimer;
+$('inputArea').addEventListener('input', function() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(function() {
+    var items = parseInput($('inputArea').value);
+    $('inCount').textContent = items.length + ' \u9879';
+  }, 150);
+});
+</script>
+<script type="text/javascript" src="/accessproxy_statics/h5_fp.js" defer></script>
+<script type="text/javascript" src="/accessproxy_statics/wm.js" defer></script>
+</body>
+</html>
