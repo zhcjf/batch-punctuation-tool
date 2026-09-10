@@ -55,7 +55,7 @@ textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 .convert-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;border:none;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px}
 .convert-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .convert-btn:active{transform:translateY(0);filter:brightness(.95)}
-.out-actions{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.out-actions{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
 .copy-btn{display:flex;align-items:center;gap:6px;padding:5px 12px;border:1px solid var(--border);border-radius:5px;background:transparent;color:var(--muted);font-family:inherit;font-size:11px;cursor:pointer;transition:all .15s}
 .copy-btn:hover{border-color:var(--accent);color:var(--accent)}
 .copy-btn.copied{border-color:#2ecc71;color:#2ecc71}
@@ -67,8 +67,8 @@ textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 <div class="app">
   <div class="header">
     <h1>批量标点工具</h1>
-    <span class="badge">v1.1</span>
-    <span class="hint">粘贴大量文本，一键加标点</span>
+    <span class="badge">v1.2</span>
+    <span class="hint">粘贴大量文本，一键加标点 · 括号互转</span>
   </div>
   <div class="main">
     <div class="panel panel-left">
@@ -164,6 +164,8 @@ textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
       <div class="out-actions">
         <button class="copy-btn" onclick="copyOutput(this)">复制全部</button>
         <button class="copy-btn" onclick="copyAsSQL(this)">复制为SQL片段</button>
+        <button class="copy-btn" onclick="swapBrackets('cn2en', this)">（）→ ()</button>
+        <button class="copy-btn" onclick="swapBrackets('en2cn', this)">() → （）</button>
       </div>
       <textarea id="outputArea" readonly placeholder="转换结果在这里\u2026" spellcheck="false"></textarea>
     </div>
@@ -334,6 +336,41 @@ function copyAsSQL(btn) {
   if (!text) return;
   var sql = 'IN (\n' + text + '\n)';
   navigator.clipboard.writeText(sql).then(function() { showCopied(btn); });
+}
+
+// 括号互转：cn2en 中文（）→英文()；en2cn 英文()→中文（）
+function swapBrackets(dir, btn) {
+  var out = $('outputArea');
+  var text = out.value;
+  // 输出框为空时，自动取输入框内容
+  if (!text) {
+    text = $('inputArea').value;
+    if (!text) {
+      $('statusMsg').textContent = '无内容可转换';
+      return;
+    }
+  }
+  var result, msg;
+  if (dir === 'cn2en') {
+    result = text.replace(/（/g, '(').replace(/）/g, ')');
+    msg = '中文括号 → 英文括号';
+  } else {
+    result = text.replace(/\(/g, '（').replace(/\)/g, '）');
+    msg = '英文括号 → 中文括号';
+  }
+  out.value = result;
+  // 更新输出计数（保持与转换结果一致的"项"口径）
+  $('outCount').textContent = parseInput(result).length + ' 项';
+  $('statusMsg').textContent = msg + ' 完成';
+  showBracketsDone(btn, msg);
+}
+
+function showBracketsDone(btn, msg) {
+  if (!btn) return;
+  btn.classList.add('copied');
+  var orig = btn.textContent;
+  btn.textContent = '✓ ' + msg;
+  setTimeout(function() { btn.classList.remove('copied'); btn.textContent = orig; }, 1500);
 }
 
 function showCopied(btn) {
