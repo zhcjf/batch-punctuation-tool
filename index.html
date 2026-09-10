@@ -164,8 +164,8 @@ textarea::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
       <div class="out-actions">
         <button class="copy-btn" onclick="copyOutput(this)">复制全部</button>
         <button class="copy-btn" onclick="copyAsSQL(this)">复制为SQL片段</button>
-        <button class="copy-btn" onclick="swapBrackets('cn2en', this)">（）→ ()</button>
-        <button class="copy-btn" onclick="swapBrackets('en2cn', this)">() → （）</button>
+        <button class="copy-btn" onclick="swapBrackets('cn2en', this)">中文（）→ 英文()</button>
+        <button class="copy-btn" onclick="swapBrackets('en2cn', this)">英文() → 中文（）</button>
       </div>
       <textarea id="outputArea" readonly placeholder="转换结果在这里\u2026" spellcheck="false"></textarea>
     </div>
